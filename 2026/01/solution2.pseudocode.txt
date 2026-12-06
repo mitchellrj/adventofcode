@@ -1,0 +1,332 @@
+push 0; stack: initial counter table value pointer
+
+:0; stdin reader loop
+    ; build counter table in heap starting at 0, structure is sequential tuples of (value, count = 1)
+    getn; reads number value from stdin to counter table value pointer
+	retrieve; read it straight back onto the stack; stack: value, counter table value pointer
+	jumpn 1; exit loop if negative number
+	pop; stack: counter table value pointer
+    push 1
+	add; stack: counter table count pointer
+	push 1
+	store; stack: 1, counter table count pointer
+	add; stack: next counter table value pointer
+	jump 0;
+
+:1; eof
+	; counter table is now built.
+	; stack: -1, end of counter table pointer
+    pop
+	; set up counting loop
+	push 0; stack: counting table value pointer, end of counter table pointer
+
+:2; counting loop start
+    ; stack: counting table value pointer, end of counter table pointer
+    retrieve; stack: number, counting table value pointer, end of counter table pointer
+	jumpz 7; this number is zero and has already been counted, move on
+    copy 1; stack: counting table value pointer, number, counting table value pointer, end of counter table pointer
+
+:3; inner counting loop start
+    ; stack: counting table comparator pointer, number, counting table value pointer, end of counter table pointer
+    ; get the next point of comparison
+		push 2
+		add; stack: counting table comparator pointer, number, counting table value pointer, end of counter table pointer
+		dup
+		copy 4; stack: end of counter table pointer, counting table comparator pointer, counting table comparator pointer, number, counting table value pointer, end of counter table pointer
+		sub
+		jumpz 6; break if we've finished comparing
+		pop; stack: counting table comparator pointer, number, counting table value pointer, end of counter table pointer
+		retreive
+	; stack: comparator, counting table comparator pointer, number, counting table value pointer, end of counter table pointer
+	; now compare with the current number
+		dup; stack: comparator, comparator, counting table comparator pointer, number, counting table value pointer, end of counter table pointer
+		copy 3; stack: number, comparator, comparator, ...
+		sub
+		jumpz 5; if the two numbers are the same jump to incrementer subroutine
+	; non-matching clean up; stack: diff, comparator, counting table comparator pointer, number, counting table value pointer, end of counter table pointer
+		pop
+		pop; stack: counting table comparator pointer, number, counting table value pointer, end of counter table pointer
+	jump 3; keep counting
+
+:5; incrementer subroutine
+    ; stack: 0, comparator, counting table comparator pointer, number, counting table value pointer, end of counter table pointer
+	pop
+	pop; stack: counting table comparator pointer, number, counting table value pointer, end of counter table pointer
+	copy 2;
+	push 1;
+	add ; stack: counting table count pointer, counting table comparator pointer, number, counting table value pointer, end of counter table pointer
+	retrieve; stack: current count value, counting table count pointer, counting table comparator pointer, number, counting table value pointer, end of counter table pointer
+	push 1;
+	add; stack: new count value, counting table count pointer, counting table comparator pointer, number, counting table value pointer, end of counter table pointer
+	store
+	pop
+	pop; stack: counting table comparator pointer, number, counting table value pointer, end of counter table pointer
+	push 0
+	store; write zero over the number we've counted already
+	pop; stack: counting table comparator pointer, number, counting table value pointer, end of counter table pointer
+	jump 3; return to inner loop
+
+:6; inner counting loop clean up
+    ; stack: 0, counting table comparator pointer, number, counting table value pointer, end of counter table pointer
+	pop
+	pop
+:7; outer counting loop end
+    ; stack: number, counting table value pointer, end of counter table pointer
+	pop
+	push 2
+	add; stack: next counting table value pointer, end of counter table pointer
+	dup; stack: next counting table value pointer, next counting table value pointer, end of counter table pointer
+	copy 2; stack: end of counter table pointer, next counting table value pointer, next counting table value pointer, end of counter table pointer
+	sub
+	jumpz 8; break if we've finished reading the numbers
+	pop; stack: next counting table value pointer, end of counter table pointer
+	jump 2; count the next number
+
+:8; look for top 3
+	; next phase
+	; initialise the results table, immediately following the counter table
+	; structure is sequence of 3 tuples of (count, number) - 1st place, 2nd place, 3rd place
+	; stack: 0, first place count pointer, end of counter table pointer
+	pop
+	push -1
+	store
+	swap; stack: first place count pointer, -1, end of counter table pointer
+	push 1
+	add
+	swap; stack: -1, first place number pointer, end of counter table pointer
+	store
+	swap
+	push 1
+	add
+	swap; stack: -1, second place count pointer, end of counter table pointer
+	store
+	swap
+	push 1
+	add
+	swap; stack: -1, second place number pointer, end of counter table pointer
+	store
+	swap
+	push 1
+	add
+	swap; stack: -1, third place count pointer, end of counter table pointer
+	store
+	swap
+	push 1
+	add
+	swap; stack: -1, third place value pointer, end of counter table pointer
+	store
+	pop
+	pop
+	push 0; stack: counting table pointer (0), end of counter table pointer
+
+:9; result loop
+    ; builds the results table by iterating over the counter table and comparing with the results table
+	; stack: counting table number pointer, end of counter table pointer
+	retrieve; stack: number, counting table number pointer, end of counter table pointer
+	jumpz 10; next if number is zero
+	; stack: number, counting table number pointer, end of counter table pointer
+	; fetch the count value
+		swap; stack: counting table number pointer, number, end of counter table pointer
+		push 1
+		add; stack: counting table count pointer, number, end of counter table pointer
+		retrieve; stack: count, counting table count pointer, number, end of counter table pointer
+	; test against 1st place
+		copy 3
+		retrieve; stack: first place count, first place count pointer, count, counter pointer, number, result table pointer
+		copy 2
+		swap
+		sub
+		jumpn 11; current count is smaller than current first place
+		pop; stack: first place count pointer, count, counter pointer, number, result table pointer
+	; test against 2nd place
+		push 2
+		add; stack: second place count pointer, count, counter pointer, number, result table pointer
+		retrieve; stack: current second place count, second place count pointer, count, counter pointer, number, result table pointer
+		copy 2
+		swap
+		sub
+		jumpn 12; current count is bigger than current second place
+		pop; stack: second place count pointer, count, counter pointer, number, result table pointer
+	; test against 3rd place
+		push 2
+		add; stack: third place count pointer, count, number, counter pointer, result table pointer
+		retrieve; stack: current third place count, third place count pointer, count, counter pointer, number, result table pointer
+		copy 2
+		swap
+		sub
+		jumpn 13; current count is bigger than current third place
+	
+	; else
+	; stack: diff, third place count pointer, count, counter count pointer, number, result table pointer
+	pop
+	pop
+	pop
+	swap; stack: number, counter count pointer, result table pointer
+	pop
+	push 1
+	add
+	dup; stack: next counter pointer, next counter pointer, result table pointer
+	copy 2; stack: result table pointer, next counter pointer, next counter pointer, result table pointer
+	sub
+	jumpz 14; jump to output if at the end of the counter table
+	pop
+	jump 9
+
+:10; next result loop iteration if match
+    ; stack: number, counting table number pointer, end of counter table pointer
+	pop
+	push 2
+	add
+	dup; stack: next counter pointer, next counter pointer, result table pointer
+	copy 2; stack: result table pointer, next counter pointer, next counter pointer, result table pointer
+	sub
+	jumpz 14; jump to output if at the end of the counter table
+	pop
+	jump 9
+	
+:11; first
+    ; stack: diff, first place count pointer, count, counter pointer, number, result table pointer
+	pop
+	; swap second place into third
+		; read second place counter, write to third place counter
+		push 2
+		add; stack: second place count pointer, count, counter pointer, number, result table pointer
+		retrieve; stack: second place count, second place count pointer, count, counter pointer, number, result table pointer
+		swap
+		push 2
+		add
+		swap; stack: second place count, third place count pointer, count, counter pointer, number, result table pointer
+		store
+		pop; stack: third place count pointer, count, counter pointer, number, result table pointer
+		; read second place value, write to third place value
+		push 1
+		sub; stack: second place value pointer, count, counter pointer, number, result table pointer
+		retrieve; stack: second place value, second place value pointer, count, counter pointer, number, result table pointer
+		swap
+		push 2; stack: third place value pointer, second place value, count, counter pointer, number, result table pointer
+		add
+		swap
+		store
+	; swap first place into second
+		; read first place counter, write to second place counter
+		push 5
+		sub; stack: first place count pointer, count, counter pointer, number, result table pointer
+		retrieve; stack: first place count, first place count pointer, count, counter pointer, number, result table pointer
+		swap
+		push 2
+		add
+		swap; stack: first place count, second place count pointer, count, counter pointer, number, result table pointer
+		store
+		pop; stack: second place count pointer, count, counter pointer, number, result table pointer
+		; read first place value, write to second place value
+		push 1
+		sub; stack: first place value pointer, count, counter pointer, number, result table pointer
+		retrieve; stack: first place value, first place value pointer, count, counter pointer, number, result table pointer
+		swap
+		push 2; stack: second place value pointer, first place value, count, counter pointer, number, result table pointer
+		swap
+		store
+	; write new values in first
+		; stack: first place value, second place value pointer, count, counter pointer, number, result table pointer
+		pop
+		push 3
+		sub; stack: first place count pointer, count, counter pointer, number, result table pointer
+		swap
+		write
+		pop; stack: first place count pointer, counter pointer, number, result table pointer
+		push 1
+		add; stack: first place value pointer, counter pointer, number, result table pointer
+		copy 2
+		write; stack: number, first place value pointer, counter pointer, number, result table pointer
+	; clean up and return
+		pop
+		pop
+		push 1
+		sub
+		swap; stack: counter table value pointer, number, result table pointer
+		jump 10
+	
+:12 second
+    ; stack: diff, second place count pointer, count, number, counter pointer, result table pointer
+	pop
+	; swap second place into third
+		; read second place count, write to third place count
+		retrieve; stack: second place count, second place count pointer, count, number, counter pointer, result table pointer
+		swap
+		push 2
+		add
+		swap; stack: second place count, third place count pointer, count, number, counter pointer, result table pointer
+		store
+		pop; stack: third place count pointer, count, number, counter pointer, result table pointer
+		; read second place value, write to third place value
+		push 1
+		sub; stack: second place value pointer, count, number, counter pointer, result table pointer
+		retrieve; stack: second place value, second place value pointer, count, number, counter pointer, result table pointer
+		swap
+		push 2; stack: third place value pointer, second place value, count, number, counter pointer, result table pointer
+		add
+		swap
+		store
+	; write new values in second
+		; stack: second place value, third place value pointer, count, number, counter pointer, result table pointer
+		pop
+		push 3
+		sub; stack: second place count pointer, count, number, counter pointer, result table pointer
+		swap
+		write
+		pop; stack: second place count pointer, number, counter pointer, result table pointer
+		push 1
+		add; stack: second place value pointer, number, counter pointer, result table pointer
+		copy 2
+		write
+	; clean up and return
+		pop
+		pop
+		push 1
+		sub
+		swap; stack: counter table value pointer, number, result table pointer
+		jump 10
+	
+:13 third
+    ; stack: diff, third place count pointer, count, number, counter pointer, result table pointer
+	pop
+	; write new values in third
+		; stack: third place value pointer, count, number, counter pointer, result table pointer
+		; push 2
+		; add; stack: third place count pointer, count, number, counter pointer, result table pointer
+		swap
+		write
+		pop; stack: third place count pointer, number, counter pointer, result table pointer
+		push 1
+		add; stack: third place value pointer, number, counter pointer, result table pointer
+		copy 2
+		write
+	; clean up and return
+		pop
+		pop
+		push 1
+		sub
+		swap; stack: counter table value pointer, number, result table pointer
+		jump 10
+
+:14 output results
+	; stack: 0, result table pointer, result table pointer
+	pop
+	pop
+	push 1
+	add
+	retrieve; stack: first place value, first place value pointer
+	swap
+	push 2
+	add
+	retrieve; stack: second place value, second place value pointer, first place value
+	swap
+	push 2
+	add
+	retrieve; stack: third place value, third place value pointer, second place value, first place value
+	swap
+	pop
+	mul
+	mul
+	output
+	exit
