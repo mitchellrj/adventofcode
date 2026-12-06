@@ -3,7 +3,7 @@ push(0);stack:cvp
    
 label(0);stdin_reader_loop	
 		getn			retrieve
-		 
+			
 jumpn(1) 
 
 pop;stack:cvp   	
@@ -40,13 +40,14 @@ pop
 
 pop;stack:ccp,n,cvp,eotp
  
-		jump(3);keep_counting
+		
+jump(3);keep_counting
   	 	
 label(5);incrementer_sub;stack:0,c,ccp,n,cvp,eotp 
 
 pop 
 
-pop;stack:ccp,n,cvp,eotp 	 	 
+pop;stack:ccp,n,cvp,eotp 	  	 
 copy(2)   	
 push(1)	   add;stack:ctp,ccp,n,cvp,eotp			retrieve   	
 push(1)	   add;stack:t,ctp,ccp,n,cvp,eotp		 store 
@@ -97,8 +98,6 @@ push(1)	   add
 	swap   	
 push(1)	   add 
 	swap;stack:0,3np,eotp		 store 
-	swap   	
-push(1)	   add 
 	swap 
 
 pop;stack:cvp,eotp
@@ -107,17 +106,19 @@ label(9);result_loop;stack:cnp,eotp			retrieve;stack:n,cnp,eotp
 	 	 	 
 jumpz(10);continue 
 	swap   	
-push(1)	   add			retrieve;test_1st 	  		
-copy(3)			retrieve;stack:1c,1cp,t,n,cvp,eotp 	  	 
+push(1)	   add			retrieve;stack:c,cvp,n,eotp;test_1st 	  		
+copy(3)			retrieve;stack:1c,1cp,t,cvp,n,eotp 	  	 
 copy(2)	  	sub
 			 		
 jumpn(11);bigger_than_1st 
 
-pop;stack:1cp,t,n,cvp,eotp;test_2nd   	 
+pop;stack:1cp,t,cvp,n,eotp;test_2nd   	 
 push(2)	   add			retrieve 	  	 
 copy(2)	  	sub
 				  
-jumpn(12);bigger_than_2nd   	 
+jumpn(12);bigger_than_2nd 
+
+pop   	 
 push(2)	   add			retrieve 	  	 
 copy(2)	  	sub
 				 	
@@ -128,9 +129,10 @@ pop
 pop 
 
 pop 
+	swap;stack:n,cvp,eotp 
 
-pop   	 
-push(2)	   add 
+pop   	
+push(1)	   add 
  dup 	  	 
 copy(2)	  	sub
 	 			 
@@ -144,12 +146,18 @@ jump(9);next
 label(10);next_if_match 
 
 pop   	 
-push(2)	   add
+push(2)	   add 
+ dup 	  	 
+copy(2)	  	sub
+	 			 
+jumpz(14) 
+
+pop
  
 	  	
 jump(9);next
   	 		
-label(11);first;stack:d,1cp,t,n,cvp,eotp 
+label(11);first;stack:d,1cp,t,cvp,n,eotp 
 
 pop;swap_2nd_to_3rd   	 
 push(2)	   add			retrieve 
@@ -160,8 +168,10 @@ push(2)	   add
 pop   	
 push(1)	  	sub			retrieve 
 	swap   	 
-push(2) 
-	swap		 store;swap_1st_to_2nd   	 	
+push(2)	   add 
+	swap		 store;swap_1st_to_2nd 
+
+pop   	 	
 push(5)	  	sub			retrieve 
 	swap   	 
 push(2)	   add 
@@ -170,7 +180,7 @@ push(2)	   add
 pop   	
 push(1)	  	sub			retrieve 
 	swap   	 
-push(2) 
+push(2)	   add 
 	swap		 store;write_new_to_1st 
 
 pop   		
@@ -178,10 +188,14 @@ push(3)	  	sub
 	swap		 store 
 
 pop   	
-push(1)	   add 
-	swap		 store 
+push(1)	   add 	  	 
+copy(2)		 store 
 
-pop
+pop 
+
+pop   	
+push(1)	  	sub 
+	swap
  
 	 	 
 jump(10)
@@ -196,7 +210,7 @@ push(2)	   add
 pop   	
 push(1)	  	sub			retrieve 
 	swap   	 
-push(2) 
+push(2)	   add 
 	swap		 store;write_new_to_2nd 
 
 pop   		
@@ -204,10 +218,14 @@ push(3)	  	sub
 	swap		 store 
 
 pop   	
-push(1)	   add 
-	swap		 store 
+push(1)	   add 	  	 
+copy(2)		 store 
 
-pop
+pop 
+
+pop   	
+push(1)	  	sub 
+	swap
  
 	 	 
 jump(10)
@@ -215,16 +233,17 @@ jump(10)
 label(13);third 
 
 pop;write_new_to_3rd 
-
-pop   		
-push(3)	  	sub 
 	swap		 store 
 
 pop   	
-push(1)	   add 
-	swap		 store 
+push(1)	   add 	  	 
+copy(2)		 store 
 
-pop
+pop 
+
+pop   	
+push(1)	  	sub 
+	swap
  
 	 	 
 jump(10)
@@ -244,7 +263,7 @@ push(2)	   add			retrieve
 pop	  
 mul	  
 mul	
-	outn
+ 	outn
 
 
 exit
